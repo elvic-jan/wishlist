@@ -75,3 +75,4 @@
 - [x] 11.2 Circle page: a badge with the drawing's title on each member you drew
 - [x] 11.3 Release note: the second line of `release-notes/name-drawings.md` extended, agreed with the user
 - [ ] 11.4 Check on staging, then archive the change
+- [x] 11.5 Spec: the limits from PR #173 (50 email invitations per organizer a day, 10 open drawings)

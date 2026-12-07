@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Create a drawing
-The system SHALL let any signed-in user create a Secret Santa drawing with a title (required, at most 200 characters), an end date (required, today or later) and an optional budget text (at most 200 characters). The creator SHALL become the drawing's organizer. The drawing SHALL be a temporary circle whose names have not been drawn yet.
+The system SHALL let any signed-in user create a Secret Santa drawing with a title (required, at most 200 characters), an end date (required, today or later) and an optional budget text (at most 200 characters). The creator SHALL become the drawing's organizer. The drawing SHALL be a temporary circle whose names have not been drawn yet. One organizer SHALL have at most 10 open drawings (not cancelled and not past their end date) at a time.
 
 #### Scenario: Drawing created
 - **WHEN** a signed-in user creates a drawing titled "Christmas 2026" with an end date of 24 December and budget "€30"
@@ -15,12 +15,16 @@ The system SHALL let any signed-in user create a Secret Santa drawing with a tit
 - **WHEN** a user creates a drawing without an end date, with an end date in the past, or with an empty title
 - **THEN** the system returns 400 Bad Request and creates nothing
 
+#### Scenario: Too many open drawings
+- **WHEN** a user who already organizes 10 open drawings creates another
+- **THEN** the system returns 429 Too Many Requests and creates nothing; once one of their drawings is cancelled or past its end date, they can create one again
+
 #### Scenario: Not signed in
 - **WHEN** a request to create a drawing carries no valid session
 - **THEN** the system returns 401 Unauthorized
 
 ### Requirement: Add participants
-Before the draw, the organizer SHALL be able to add participants from whole circles they belong to (with the option to leave out individual members), from people they share a circle with, and as a name plus email address. When a drawing is created, the organizer SHALL be a participant by default and SHALL be able to leave themself out. The system SHALL merge duplicates silently: the same account or email address SHALL appear only once, whichever way it was added. A typed email address that belongs to an existing account SHALL become that account's participant, and the system's responses and the organizer's screens SHALL be the same whether or not the address has an account. A drawing SHALL hold at most 100 participants.
+Before the draw, the organizer SHALL be able to add participants from whole circles they belong to (with the option to leave out individual members), from people they share a circle with, and as a name plus email address. When a drawing is created, the organizer SHALL be a participant by default and SHALL be able to leave themself out. The system SHALL merge duplicates silently: the same account or email address SHALL appear only once, whichever way it was added. A typed email address that belongs to an existing account SHALL become that account's participant, and the system's responses and the organizer's screens SHALL be the same whether or not the address has an account. A drawing SHALL hold at most 100 participants. Every typed email address gets an invitation email, so one organizer SHALL be able to invite at most 50 typed addresses in any 24 hours, across all their drawings; removing a participant SHALL NOT give that invitation back. People added from circles SHALL NOT count toward this limit.
 
 #### Scenario: Circle added with a member left out
 - **WHEN** the organizer adds their circle Family and leaves out Grandpa
@@ -49,6 +53,10 @@ Before the draw, the organizer SHALL be able to add participants from whole circ
 #### Scenario: Too many participants
 - **WHEN** adding would bring the drawing above 100 participants
 - **THEN** the system returns 400 Bad Request and adds nobody
+
+#### Scenario: Too many email invitations in a day
+- **WHEN** an organizer who invited 50 typed addresses in the last 24 hours (in any of their drawings, including ones they removed again) types another address
+- **THEN** the system returns 429 Too Many Requests, adds nobody and sends no email; after the 24 hours have passed, they can invite again
 
 #### Scenario: Adding after the draw
 - **WHEN** the organizer tries to add participants after names have been drawn
