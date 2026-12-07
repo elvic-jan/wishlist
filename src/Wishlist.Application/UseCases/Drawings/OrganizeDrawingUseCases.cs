@@ -7,7 +7,10 @@ using Wishlist.Domain.Exceptions;
 
 namespace Wishlist.Application.UseCases.Drawings;
 
-/// <summary>Any signed-in user creates a drawing and becomes its organizer; the people are invited at once.</summary>
+/// <summary>
+/// Any signed-in user creates a drawing and becomes its organizer; the people are invited at once.
+/// At most <see cref="MaxOpenDrawings"/> of one organizer's drawings may be open (not cancelled, not ended).
+/// </summary>
 public class CreateDrawingUseCase(
     IDrawingRepository drawings,
     IGroupRepository groups,
@@ -17,6 +20,8 @@ public class CreateDrawingUseCase(
     DrawingEmails emails,
     DrawingAccess access)
 {
+    public const int MaxOpenDrawings = 10;
+
     public async Task<Guid> ExecuteAsync(Guid userId, CreateDrawingRequest request, CancellationToken ct = default)
     {
         var title = request.Title?.Trim();
@@ -32,6 +37,9 @@ public class CreateDrawingUseCase(
 
         var organizer = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User not found.");
         var now = access.Now;
+        if (await drawings.CountOpenOrganizedAsync(userId, access.Today, ct) >= MaxOpenDrawings)
+            throw new TooManyRequestsException(
+                "You can organize at most {0} drawings at a time. Cancel one, or wait until one ends.", MaxOpenDrawings);
 
         Group group = null!;
         IReadOnlyList<DrawingParticipant> invited = [];

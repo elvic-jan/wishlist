@@ -160,4 +160,19 @@ public class DrawingRepository(WishlistDbContext db) : IDrawingRepository
         // The drawing, its participants, exclusions, assignments and memberships go with the circle.
         return await db.Groups.Where(g => g.Kind == GroupKind.Drawing && due.Contains(g.Id)).ExecuteDeleteAsync(ct);
     }
+
+    public async Task<int> CountOpenOrganizedAsync(Guid organizerId, DateOnly today, CancellationToken ct = default) =>
+        await db.Drawings.CountAsync(d => d.OrganizerId == organizerId && d.CancelledAt == null && d.EndDate >= today, ct);
+
+    public async Task<int> CountInvitationEmailsSinceAsync(Guid organizerId, DateTime since, CancellationToken ct = default) =>
+        await db.DrawingInvitationEmails.CountAsync(e => e.OrganizerId == organizerId && e.SentAt > since, ct);
+
+    public async Task RecordInvitationEmailsAsync(Guid organizerId, int count, DateTime now, CancellationToken ct = default)
+    {
+        var forgetBefore = now.AddDays(-2);
+        await db.DrawingInvitationEmails.Where(e => e.SentAt < forgetBefore).ExecuteDeleteAsync(ct);
+        for (var i = 0; i < count; i++)
+            db.DrawingInvitationEmails.Add(new DrawingInvitationEmail { Id = Guid.NewGuid(), OrganizerId = organizerId, SentAt = now });
+        await db.SaveChangesAsync(ct);
+    }
 }
