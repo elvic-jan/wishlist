@@ -12,10 +12,14 @@ namespace Wishlist.Application.UseCases.Drawings;
 /// names with email addresses) into new participants, each person once.
 /// A typed address that belongs to an account becomes that account, but keeps
 /// the typed name, so the organizer sees the same either way.
+/// Every typed address gets an invitation email, so one account may invite at
+/// most <see cref="MaxEmailInvitationsPerDay"/> addresses in any 24 hours,
+/// across all its drawings: the app can't be used to mail strangers in bulk.
 /// </summary>
 public class DrawingParticipantPicker(IDrawingRepository drawings, IGroupRepository groups, IUserRepository users)
 {
     public const int MaxParticipants = 100;
+    public const int MaxEmailInvitationsPerDay = 50;
 
     public async Task<IReadOnlyList<DrawingParticipant>> AddAsync(
         Guid drawingId, Guid organizerId, IReadOnlyCollection<DrawingParticipant> existing,
@@ -87,6 +91,17 @@ public class DrawingParticipantPicker(IDrawingRepository drawings, IGroupReposit
 
         if (existing.Count + added.Count > MaxParticipants)
             throw new DomainException("A drawing can have at most {0} people.", MaxParticipants);
+
+        var typed = added.Count(p => p.Email is not null);
+        if (typed > 0)
+        {
+            var sent = await drawings.CountInvitationEmailsSinceAsync(organizerId, now.AddDays(-1), ct);
+            if (sent + typed > MaxEmailInvitationsPerDay)
+                throw new TooManyRequestsException(
+                    "You can invite at most {0} people by email a day. Try again tomorrow, or pick people from your circles.",
+                    MaxEmailInvitationsPerDay);
+            await drawings.RecordInvitationEmailsAsync(organizerId, typed, now, ct);
+        }
 
         if (added.Count > 0)
             await drawings.AddParticipantsAsync(added, ct);

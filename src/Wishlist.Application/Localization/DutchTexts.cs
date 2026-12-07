@@ -187,6 +187,10 @@ public static class DutchTexts
         ["Enter a name and a valid email address for everyone you invite."] =
             "Vul een naam en een geldig e-mailadres in voor iedereen die je uitnodigt.",
         ["A drawing can have at most {0} people."] = "Een trekking kan hoogstens {0} mensen hebben.",
+        ["You can invite at most {0} people by email a day. Try again tomorrow, or pick people from your circles."] =
+            "Je kan per dag hoogstens {0} mensen per e-mail uitnodigen. Probeer morgen opnieuw, of kies mensen uit je kringen.",
+        ["You can organize at most {0} drawings at a time. Cancel one, or wait until one ends."] =
+            "Je kan hoogstens {0} trekkingen tegelijk organiseren. Annuleer er een, of wacht tot er een afgelopen is.",
         ["You can only join for someone whose wishlist you are a buddy for."] =
             "Je kan alleen meedoen voor iemand van wie je buddy bent voor de verlanglijst.",
         ["You're already taking part in this drawing."] = "Je doet al mee aan deze trekking.",

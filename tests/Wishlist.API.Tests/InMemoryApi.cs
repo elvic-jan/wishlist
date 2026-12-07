@@ -544,4 +544,7 @@ public sealed class NoDrawings : IDrawingRepository
     public Task<DrawingAssignment?> GetAssignmentByGiverAsync(Guid giverParticipantId, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<DrawingAssignment?> GetAssignmentByReceiverAsync(Guid receiverParticipantId, CancellationToken ct = default) => throw new NotSupportedException();
     public Task SetCancelledAsync(Guid groupId, DateTime? cancelledAt, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<int> CountOpenOrganizedAsync(Guid organizerId, DateOnly today, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<int> CountInvitationEmailsSinceAsync(Guid organizerId, DateTime since, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task RecordInvitationEmailsAsync(Guid organizerId, int count, DateTime now, CancellationToken ct = default) => throw new NotSupportedException();
 }

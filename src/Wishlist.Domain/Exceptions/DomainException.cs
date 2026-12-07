@@ -50,6 +50,7 @@ public class ConflictException : DomainException
 public class TooManyRequestsException : DomainException
 {
     public TooManyRequestsException(string message) : base(message) { }
+    public TooManyRequestsException(string template, params object[] arguments) : base(template, arguments) { }
 }
 
 public class GoneException : DomainException

@@ -17,7 +17,7 @@ namespace Wishlist.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -291,6 +291,25 @@ namespace Wishlist.Infrastructure.Migrations
                     b.HasIndex("SecondParticipantId");
 
                     b.ToTable("DrawingExclusions");
+                });
+
+            modelBuilder.Entity("Wishlist.Domain.Entities.DrawingInvitationEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizerId", "SentAt");
+
+                    b.ToTable("DrawingInvitationEmails");
                 });
 
             modelBuilder.Entity("Wishlist.Domain.Entities.DrawingParticipant", b =>
@@ -930,6 +949,15 @@ namespace Wishlist.Infrastructure.Migrations
                     b.HasOne("Wishlist.Domain.Entities.DrawingParticipant", null)
                         .WithMany()
                         .HasForeignKey("SecondParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Wishlist.Domain.Entities.DrawingInvitationEmail", b =>
+                {
+                    b.HasOne("Wishlist.Infrastructure.Persistence.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

@@ -233,6 +233,59 @@ public class SecretSantaPostgresTests
         Assert.Null((await get.ExecuteAsync(jan.Id, id)).MyRecipient);
     }
 
+    [PostgresFact]
+    public async Task One_account_can_mail_only_so_many_invitations_and_run_only_so_many_drawings()
+    {
+        var clock = new Clock(Start);
+        await using var api = new PostgresApi(Environment.GetEnvironmentVariable(PostgresFactAttribute.Variable)!, clock);
+        await api.ResetDatabaseAsync();
+        await using var scope = api.Services.CreateAsyncScope();
+        var s = scope.ServiceProvider;
+
+        var jan = await s.GetRequiredService<IUserRepository>().CreateAsync("jan@example.test", "Jan", Password);
+        var create = s.GetRequiredService<CreateDrawingUseCase>();
+        var manage = s.GetRequiredService<ManageDrawingParticipantsUseCase>();
+        var get = s.GetRequiredService<GetDrawingUseCase>();
+        static AddDrawingParticipantsRequest Invite(params int[] numbers) =>
+            new(Invites: numbers.Select(n => new DrawingEmailInvite($"P{n}", $"p{n}@example.test")).ToList());
+
+        // 45 addresses in one go, then 5 of them removed and added again: 50 emails, the most a day allows.
+        var max = DrawingParticipantPicker.MaxEmailInvitationsPerDay;
+        api.Emails.Clear();
+        var id = await create.ExecuteAsync(jan.Id, new CreateDrawingRequest("Office", EndDate, null, true,
+            Invite([.. Enumerable.Range(1, max - 5)])));
+        var view = await get.ExecuteAsync(jan.Id, id);
+        foreach (var p in view.Participants.Where(p => p.Name is "P1" or "P2" or "P3" or "P4" or "P5"))
+            await manage.RemoveAsync(jan.Id, id, p.Id);
+        Assert.Equal(5, await manage.AddAsync(jan.Id, id, Invite(1, 2, 3, 4, 5)));
+        Assert.Equal(max, api.Emails.Count);
+
+        // One more address, in this drawing or a new one, is refused and sends nothing.
+        var refused = await Assert.ThrowsAsync<TooManyRequestsException>(() => manage.AddAsync(jan.Id, id, Invite(99)));
+        Assert.Contains($"at most {max} people by email a day", refused.Message);
+        await Assert.ThrowsAsync<TooManyRequestsException>(() =>
+            create.ExecuteAsync(jan.Id, new CreateDrawingRequest("Club", EndDate, null, true, Invite(98))));
+        Assert.Equal(max, api.Emails.Count);
+        Assert.DoesNotContain((await get.ExecuteAsync(jan.Id, id)).Participants, p => p.Name == "P99");
+
+        // A day later the budget is back.
+        clock.Now = Start.AddDays(1).AddSeconds(1);
+        Assert.Equal(1, await manage.AddAsync(jan.Id, id, Invite(99)));
+
+        // Open drawings: the refused "Club" above wasn't created, so 1 is open; 10 is the limit.
+        for (var i = 2; i <= CreateDrawingUseCase.MaxOpenDrawings; i++)
+            await create.ExecuteAsync(jan.Id, new CreateDrawingRequest($"Drawing {i}", EndDate, null));
+        var tooMany = await Assert.ThrowsAsync<TooManyRequestsException>(() =>
+            create.ExecuteAsync(jan.Id, new CreateDrawingRequest("One too many", EndDate, null)));
+        Assert.Contains($"at most {CreateDrawingUseCase.MaxOpenDrawings} drawings at a time", tooMany.Message);
+
+        // Cancelling one makes room; so does one ending.
+        await s.GetRequiredService<CancelDrawingUseCase>().CancelAsync(jan.Id, id);
+        await create.ExecuteAsync(jan.Id, new CreateDrawingRequest("Instead", EndDate, null));
+        clock.Now = EndDate.AddDays(1).ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc);
+        await create.ExecuteAsync(jan.Id, new CreateDrawingRequest("Next year", EndDate.AddYears(1), null));
+    }
+
     private static async Task<Dictionary<string, string>> DrawingCodesAsync(IServiceProvider s, Guid drawingId) =>
         (await s.GetRequiredService<IDrawingRepository>().GetAsync(drawingId))!.Participants.ToDictionary(p => p.Name, p => p.InviteCode);
 }

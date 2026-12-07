@@ -58,4 +58,13 @@ public interface IDrawingRepository
 
     /// <summary>Deletes drawings that ended or were cancelled more than a month ago. Returns how many.</summary>
     Task<int> DeleteDueAsync(DateTime now, CancellationToken ct = default);
+
+    /// <summary>Drawings the user organizes that are neither cancelled nor past their end date.</summary>
+    Task<int> CountOpenOrganizedAsync(Guid organizerId, DateOnly today, CancellationToken ct = default);
+
+    /// <summary>Invitation emails to typed addresses the user sent as an organizer since <paramref name="since"/>.</summary>
+    Task<int> CountInvitationEmailsSinceAsync(Guid organizerId, DateTime since, CancellationToken ct = default);
+
+    /// <summary>Remembers <paramref name="count"/> invitation emails to typed addresses, and forgets ones older than two days.</summary>
+    Task RecordInvitationEmailsAsync(Guid organizerId, int count, DateTime now, CancellationToken ct = default);
 }

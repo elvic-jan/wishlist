@@ -29,6 +29,7 @@ public class WishlistDbContext(DbContextOptions<WishlistDbContext> options)
     public DbSet<DrawingParticipant> DrawingParticipants => Set<DrawingParticipant>();
     public DbSet<DrawingExclusion> DrawingExclusions => Set<DrawingExclusion>();
     public DbSet<DrawingAssignment> DrawingAssignments => Set<DrawingAssignment>();
+    public DbSet<DrawingInvitationEmail> DrawingInvitationEmails => Set<DrawingInvitationEmail>();
 
     /// <summary>
     /// The circles that connect their members today: every permanent circle, and
@@ -215,6 +216,13 @@ public class WishlistDbContext(DbContextOptions<WishlistDbContext> options)
             e.Property(s => s.Method).HasConversion<string>().HasMaxLength(20);
             e.HasIndex(s => new { s.UserId, s.OccurredAt });
             e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<DrawingInvitationEmail>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.HasIndex(s => new { s.OrganizerId, s.SentAt });
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(s => s.OrganizerId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<UserActivityDay>(e =>
