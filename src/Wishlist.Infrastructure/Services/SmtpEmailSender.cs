@@ -61,7 +61,7 @@ public class SmtpEmailSender(
                 await client.AuthenticateAsync(opts.User, opts.Password ?? string.Empty, timeoutCts.Token);
             }
 
-            await client.SendAsync(mime, timeoutCts.Token);
+            await client.SendAsync(new SmtpSendRequest(mime), timeoutCts.Token);
             await client.DisconnectAsync(quit: true, timeoutCts.Token);
         }
         // No recipient address in the logs: it's personal data, and the log line
