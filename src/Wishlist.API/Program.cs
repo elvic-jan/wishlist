@@ -20,7 +20,9 @@ using Wishlist.Infrastructure.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Enums go out as names ("Reserved", "Bought"), which is what the web app compares against.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddSingleton<InviteCodeGuard>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<PasskeyCeremonyCookie>();
